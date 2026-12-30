@@ -1,77 +1,93 @@
 {
-  "command": "/home/pbellec/git/airoh-mini/.venv/bin/invoke run",
+  "command": "/home/pbellec/git/mario-skills.paper/data/memories/.venv/bin/invoke run --force",
   "environment": {
     "lockfiles": {
-      "environment.yml": "240993e42bc3a5a080735b449232ef6020f855afbd236f3330f5bf5ce44ad1be",
-      "requirements.txt": "66b0ee34be504a33a639c8b01da85c08f5ffcc4a199f601223a2a628794465d0",
-      "uv.lock": "79d3fe111a48b0597cb5360ee5a63f9e802f8f08ebcbb51b55249292ce6c7b11"
+      "uv.lock": "266062ee80b00c9f144e73751e1fa11359266cb0e65c27b2f4fc5937ace9aa40"
     },
     "packages": {
-      "airoh": "0.5.0",
+      "airoh": "0.9.2",
       "invoke": "3.0.3",
-      "jupyter": "1.1.1",
-      "matplotlib": "3.10.9",
-      "nbconvert": "7.17.1",
-      "pandas": "3.0.2",
-      "requests": "2.33.1"
+      "numpy": "2.4.4",
+      "pillow": "12.2.0",
+      "pytest": "9.2.0",
+      "ruff": "0.17.8"
     },
-    "platform": "Linux-6.8.0-136-generic-x86_64-with-glibc2.35",
+    "platform": "Linux-6.8.0-163-generic-x86_64-with-glibc2.35",
     "python": "3.14.0"
   },
   "inputs": {
-    "assets": {
-      "papers": {
-        "commit": null,
-        "resolved_path": "/home/pbellec/git/airoh-mini/source_data/YNIMG_BrainParcellation_summary.tsv",
-        "sha256": "6eee27eb7ef7d280aa3ae5173e1e2abbb9c06ecfd77e99d2b0d7821633da16de"
-      }
-    },
+    "assets": {},
     "manifest_file": "source_data/MANIFEST.json",
-    "manifest_sha256": "0e29388df0642de2753c4994b85f3f570e54281988f01a6851def421460a6256"
+    "manifest_sha256": "db9414cfa606bd2f1a5b80ffaebcf2f062a4b329d6ae22693c2d9eff3b17ee2b"
   },
   "outputs": {
-    "figure_montage.png": {
-      "sha256": "cf882a4451ed2327a270aa58957d2c8dd36d83432f9686a60b23c9049af4bcd1",
-      "size_bytes": 47019
+    "made_up/attachments/scene-w1l1s0/ses-001_run-01_w1l1s0_clip-a_frames.npz": {
+      "sha256": "359dac2c33445fb931cac385223544c524ea4571469c6b879fb3134b55b173ce",
+      "size_bytes": 5268
     },
-    "figure_montage.svg": {
-      "sha256": "630c4ad8e50546071c596cbf8d1becf859abf57a792e8466ef43de100b75e0b6",
-      "size_bytes": 794
+    "made_up/attachments/scene-w1l1s0/ses-001_run-01_w1l1s0_clip-a_pca.npz": {
+      "sha256": "7e34efdf9b457eb32941f7531264309f93a83bd70abeb9bada06582acc6f6482",
+      "size_bytes": 1589
     },
-    "figures/figure_simulation/histogram.png": {
-      "sha256": "04119ea7b302f8ab8f64054d3c26b250769a88bfa8b1a8302b25057205b25d10",
-      "size_bytes": 11361
+    "made_up/attachments/scene-w1l1s0/ses-001_run-01_w1l1s0_clip-b_frames.npz": {
+      "sha256": "3721e122abf67ad4ae6da520dbea75430ccc778e58540b62858afb4e54542fb6",
+      "size_bytes": 4594
     },
-    "figures/figure_simulation/scatter.png": {
-      "sha256": "9d870a5a26d607953029646111fd155cffc00521103db9c6fc7d4e1b0cf0eb70",
-      "size_bytes": 17530
+    "made_up/attachments/scene-w1l1s0/ses-001_run-01_w1l1s0_clip-b_pca.npz": {
+      "sha256": "7064350f25c5badacb31fa2add7ee62dfb0182d262654dc72a63bc91e2867e0d",
+      "size_bytes": 1309
     },
-    "figures/panel_sizes.json": {
-      "sha256": "0cf8f2f7117147be054ead5e34a884806ccee40315e76965853937a0df51e590",
-      "size_bytes": 127
+    "made_up/attachments/scene-w1l2s3/ses-001_run-02_w1l2s3_clip-a_frames.npz": {
+      "sha256": "c45e0d9e17af082ddc5788c29bf8bb7cf82f52cb70af3f6c1e61254428e69fa4",
+      "size_bytes": 5242
     },
-    "figures/summary/authors.csv": {
-      "sha256": "3bb51140343a796ae2b20c389345595b940828136d9232b8c325e25e0e6f87a3",
-      "size_bytes": 340
+    "made_up/attachments/scene-w1l2s3/ses-001_run-02_w1l2s3_clip-a_pca.npz": {
+      "sha256": "3d154dd1d684f1acda36e18fb2d87d20d893bf38be168fad9b29adffee5e10f5",
+      "size_bytes": 1590
     },
-    "simulation_output.csv": {
-      "sha256": "ed2f89d7873468b3d0d1a3fcb8a61121d6405f4fdb0e7d647c8adedc1af90586",
-      "size_bytes": 114
+    "made_up/attachments/scene-w1l2s3/ses-001_run-02_w1l2s3_clip-b_frames.npz": {
+      "sha256": "6506226094ae7779c5cc94718ae5475c217ee791962cb4a9d127e7848fcace0c",
+      "size_bytes": 4573
+    },
+    "made_up/attachments/scene-w1l2s3/ses-001_run-02_w1l2s3_clip-b_pca.npz": {
+      "sha256": "45931be14e45524bcd101be237b2dc15890b7ad6bc5cffd326daf323cdd583b3",
+      "size_bytes": 1307
+    },
+    "made_up/episodes/sub-toy/ses-001_run-01.ljson": {
+      "sha256": "2c59028ebdc8ed72f682dd3c344d009278886a08779a5134460f5160c2d4a275",
+      "size_bytes": 6558
+    },
+    "made_up/episodes/sub-toy/ses-001_run-02.ljson": {
+      "sha256": "7434b39af4306a687cc6aa6369ead4dca32021346dcca18057c0634b9ac807ef",
+      "size_bytes": 6558
+    },
+    "made_up/index.sqlite": {
+      "sha256": "c739268df7c3864adaf5c83a90a19760367f528689c1166a417f74122133e302",
+      "size_bytes": 32768
+    },
+    "made_up/pca/scene-w1l1s0.npz": {
+      "sha256": "f80ea9562000aff489e65b1a2b44a66188900b1111fbddae24b3123fb7070097",
+      "size_bytes": 36033
+    },
+    "made_up/pca/scene-w1l2s3.npz": {
+      "sha256": "95a06c84b58d9b62a54e30efaf27d1c5040255db6da78126792879b820e2e3c7",
+      "size_bytes": 35596
+    },
+    "made_up/summaries.ljson": {
+      "sha256": "59302efcb383aab11116f30ed085eb1e55d7abff1df525b3918f3eb585dd34c3",
+      "size_bytes": 894
     }
   },
-  "recorded_at": "2026-08-04T14:19:14+00:00",
+  "recorded_at": "2026-12-30T20:11:32+00:00",
   "repository": {
-    "branch": "figures-example",
-    "commit": "45b4c9df7e2c221e75446d36a7fb21ab5aaba82f",
+    "branch": "episodic",
+    "commit": "8317408f21531d54b56cdf72ce462d549482f975",
     "dirty": true,
-    "remote": "git@github.com:airoh-pipeline/airoh-mini.git",
-    "toplevel": "/home/pbellec/git/airoh-mini"
+    "remote": "https://github.com/mario-skills/mario-skills.memories.git",
+    "toplevel": "/home/pbellec/git/mario-skills.paper/data/memories"
   },
   "schema": "airoh/provenance/1",
   "tasks": [
-    "run-simulation",
-    "run-figure-layout",
-    "run-notebooks",
-    "compose-figure"
+    "run-made-up"
   ]
 }
