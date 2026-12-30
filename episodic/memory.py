@@ -31,7 +31,7 @@ from episodic.summary import pick_frames
 class EpisodicMemory:
     def __init__(self, root, summarise, action_names):
         self.root = Path(root)
-        self._summarise, self._action_names = summarise, action_names
+        self.summarise, self._action_names = summarise, action_names
         self.clip, self.task_idx = None, 0
         self._bases, self._weights = {}, {}
         self.index = index.connect(self.root / "index.sqlite")
@@ -70,7 +70,6 @@ class EpisodicMemory:
         episode["repetition"] = len(ids - {episode["id"]})
         path = self._attachment(clip.scene_id, episode["id"], "frames")
         path.parent.mkdir(parents=True, exist_ok=True)
-        # The last frame, seen after the last decision, is kept for the summary only.
         np.savez_compressed(path, frames=np.stack(
             [pca.small_frame(frame) for frame in played.seen[:len(played.rows)]]))
         picked = pick_frames(len(played.seen))
@@ -107,10 +106,10 @@ class EpisodicMemory:
             if (known["id"], known["time"]) == (episode["id"], episode["time"]):
                 return known["summary"]
         with np.load(self._pending.with_name(f"{episode['id']}.npz")) as stored:
-            summary = self._summarise(episode, stored["frames"])
+            summary = self.summarise(episode, stored["frames"])
         append_shard(path, {
             "id": episode["id"], "time": episode["time"], "summary": summary.text,
-            "model": self._summarise.name, "input_tokens": summary.input_tokens,
+            "model": self.summarise.name, "input_tokens": summary.input_tokens,
             "output_tokens": summary.output_tokens, "stop_reason": summary.stop_reason})
         return summary.text
 
