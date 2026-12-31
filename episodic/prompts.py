@@ -1,6 +1,7 @@
 """Every word sent to a model by the memory, in one place.
 
-DRAFT: the author has not approved any of this wording yet. No paid call before that.
+Approved by the author on 2026-12-30. A change of wording needs a new approval before any
+paid call.
 """
 
 SUMMARY_SYSTEM = (

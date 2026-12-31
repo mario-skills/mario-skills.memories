@@ -31,7 +31,7 @@ for twice.
 | `episodic/index.py` | SQLite index and text search. |
 | `episodic/summary.py` | The summary of an episode, and which frames it is made from. |
 | `episodic/tools.py` | The three tools of System 2. |
-| `episodic/prompts.py` | Every word sent to a model. **Draft: not approved by the author.** |
+| `episodic/prompts.py` | Every word sent to a model. Approved by the author on 2026-12-30. |
 
 The library calls no API by itself: the caller gives it a function that sends a request.
 
