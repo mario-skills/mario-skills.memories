@@ -6,6 +6,7 @@ until then an episode waits in `pending/`, out of reach of the tools.
 
     episodes/<subject>/<run_id>.ljson            the shards, source of truth
     attachments/scene-<id>/<episode>_frames.npz  small grey frames, one per decision
+    attachments/scene-<id>/<episode>_shown.npz   colour frames of its summary, shown when it is read
     attachments/scene-<id>/<episode>_pca.npz     their weights, and the version of the basis
     pca/scene-<id>.npz                           the basis of the scene
     summaries.ljson                              each summary, with its tokens
@@ -33,7 +34,6 @@ class EpisodicMemory:
         self.root = Path(root)
         self.summarise, self._action_names = summarise, action_names
         self.clip, self.task_idx = None, 0
-        self._bases, self._weights = {}, {}
         self.index = index.connect(self.root / "index.sqlite")
 
     # ---- where things are
@@ -125,8 +125,6 @@ class EpisodicMemory:
         for episode_id, own in frames.items():
             np.savez_compressed(self._attachment(scene, episode_id, "pca"),
                                 weights=pca.project(own, basis), version=version)
-        self._bases.pop(scene, None)
-        self._weights = {key: value for key, value in self._weights.items() if key[0] != scene}
         return dict.fromkeys(frames, version)
 
     def _close_pending(self, waiting, ended):
@@ -136,8 +134,10 @@ class EpisodicMemory:
         self._pending.unlink()
         for episode in left:
             append_shard(self._pending, episode)
-        for episode_id in ids:
-            self._pending.with_name(f"{episode_id}.npz").unlink(missing_ok=True)
+        for episode in ended:
+            frames = self._pending.with_name(f"{episode['id']}.npz")
+            if frames.exists():
+                frames.replace(self._attachment(episode["scene"], episode["id"], "shown"))
 
     # ---- what the tools read: earlier tasks only
 
@@ -152,23 +152,13 @@ class EpisodicMemory:
         records = latest(read_ljson(self.root / rows[0]["shard"]))
         return next(record for record in records if record["id"] == episode_id)
 
-    def nearest(self, frame, k):
-        """The closest past frame of each episode: (distance, episode id, step), best first."""
-        small, found = pca.small_frame(frame), []
-        for row in self.search(limit=-1):
-            basis, weights = self._projected(row["scene"], row["id"])
-            away = pca.distances(small, weights, basis)
-            step = int(np.argmin(away))
-            found.append((float(away[step]), row["id"], step))
-        return sorted(found)[:k]
-
-    def _projected(self, scene, episode_id):
-        if scene not in self._bases:
-            self._bases[scene] = pca.load_basis(self._basis_path(scene))
-        if (scene, episode_id) not in self._weights:
-            with np.load(self._attachment(scene, episode_id, "pca")) as stored:
-                self._weights[scene, episode_id] = stored["weights"]
-        return self._bases[scene], self._weights[scene, episode_id]
+    def shown(self, episode):
+        """The colour frames kept of an episode returned by `read`: those of its summary."""
+        path = self._attachment(episode["scene"], episode["id"], "shown")
+        if not path.is_file():
+            return []
+        with np.load(path) as stored:
+            return list(stored["frames"])
 
     # ---- the whole store
 
@@ -192,7 +182,6 @@ class EpisodicMemory:
         self.index.close()
         shutil.rmtree(self.root)
         shutil.copytree(directory, self.root)
-        self._bases, self._weights = {}, {}
         self.index = index.connect(self.root / "index.sqlite")
 
     def close(self):

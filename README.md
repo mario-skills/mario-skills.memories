@@ -2,7 +2,7 @@
 
 The memory of the mario-skills agent, as a small Python library. It is a component of the
 paper hub `mario-skills.paper`; the design is decided in the study's handbook
-(`mario-skills.handbook`, decision 0029, **proposed and not accepted yet**).
+(`mario-skills.handbook`, decision 0029).
 
 Only the first of the four layers exists: **episodic memory**, a record of every attempt of
 the agent, which System 2 can search and read while it coaches.
@@ -15,8 +15,9 @@ the agent, which System 2 can search and read while it coaches.
 3. When the run ends, the memory is updated: each episode gets a summary in words (one paid
    call each), enters its shard, and the PCA of each scene that was played is fitted again on
    all its frames. All the episodes of these scenes are projected again.
-4. During the next runs, System 2 has three tools: `search_episodes`, `read_episode` and
-   `similar_moments`. They reach every level played before, and never the current run.
+4. During the next runs, System 2 has two tools: `search_episodes` finds past attempts by the
+   words of their summaries, and `read_episode` gives one in full, with the images its summary
+   was written from. They reach every level played before, and never the current run.
 
 The shards (JSON lines, only added to) are the source of truth. The SQLite index is made from
 them and can be rebuilt. An update that was stopped can be started again: no summary is paid
@@ -27,11 +28,11 @@ for twice.
 | `episodic/memory.py` | The store and the hooks. Its docstring gives the layout on disk. |
 | `episodic/episode.py` | One episode, and its log in words. |
 | `episodic/shards.py` | Append-only files, after the pattern of `wtmsg`. |
-| `episodic/pca.py` | Small grey frames, the PCA of a scene, distances between frames. |
+| `episodic/pca.py` | Small grey frames, and the PCA of a scene. |
 | `episodic/index.py` | SQLite index and text search. |
 | `episodic/summary.py` | The summary of an episode, and which frames it is made from. |
-| `episodic/tools.py` | The three tools of System 2. |
-| `episodic/prompts.py` | Every word sent to a model. Approved by the author on 2026-12-30. |
+| `episodic/tools.py` | The two tools of System 2. |
+| `episodic/prompts.py` | Every word sent to a model. **The descriptions of the tools wait for the author (2026-12-31).** |
 
 The library calls no API by itself: the caller gives it a function that sends a request.
 

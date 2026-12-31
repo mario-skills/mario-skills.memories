@@ -1,8 +1,7 @@
 """Small grey frames, and the PCA of each scene.
 
 A scene has its own basis, fitted on all its frames and fitted again when it gains
-episodes. A frame of another scene can still be compared with it: it is projected on the
-basis, and the part that the basis cannot represent counts as distance (decision 0029).
+episodes (decision 0029).
 """
 
 from pathlib import Path
@@ -47,18 +46,6 @@ def project(frames, basis):
 
 def reconstruct(weights, basis):
     return np.asarray(weights, dtype=np.float32) @ basis["components"] + basis["mean"]
-
-
-def distances(frame, weights, basis):
-    """How far a small frame is from stored ones, in grey levels per pixel (RMS).
-
-    A stored frame counts as what its weights kept of it: the rest is not on disk as weights.
-    """
-    centred = _flat([frame])[0] - basis["mean"]
-    own = basis["components"] @ centred
-    outside = max(float(centred @ centred - own @ own), 0.0)
-    within = ((np.asarray(weights, dtype=np.float32) - own) ** 2).sum(axis=1)
-    return np.sqrt((within + outside) / centred.size)
 
 
 def save_basis(path, basis):

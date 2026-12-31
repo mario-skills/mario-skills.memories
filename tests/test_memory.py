@@ -39,7 +39,7 @@ def rows(memory):
 def test_an_episode_is_out_of_reach_until_its_run_ends(tmp_path):
     memory = memory_at(tmp_path)
     play(memory, clip("a"), attempt(1))
-    assert memory.search() == [] and memory.nearest(attempt(1).seen[3], 3) == []
+    assert memory.search() == []
     memory.on_task_end(0)
     assert memory.search() == []  # still the same run
     memory.on_task_start(1, "ses-001_run-02")

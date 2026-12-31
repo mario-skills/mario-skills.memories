@@ -1,7 +1,7 @@
 """Every word sent to a model by the memory, in one place.
 
-Approved by the author on 2026-12-30. A change of wording needs a new approval before any
-paid call.
+DRAFT: the descriptions of the tools changed on 2026-12-31 and wait for the author. The rest
+was approved on 2026-12-30. No paid call before the approval.
 """
 
 SUMMARY_SYSTEM = (
@@ -23,15 +23,12 @@ SUMMARY_ENDING = "How it ended:"
 
 TOOL_DESCRIPTIONS = {
     "search_episodes": (
-        "Search the memory of past attempts, in every level played before. Returns for each "
-        "one its id, stretch, outcome and summary. Without words, the latest come first."),
+        "Search the summaries of past attempts by keywords, in every level played before. "
+        "Returns for each one its id, stretch, outcome and summary. Without words, the latest "
+        "come first."),
     "read_episode": (
-        "Read one past attempt: its summary, the buttons held, what you advised, and how it "
-        "ended."),
-    "similar_moments": (
-        "Find past moments whose image looks like the current one, in any level. Returns for "
-        "each what the player did in the next seconds and how the attempt ended. A smaller "
-        "distance is a closer image; a far one may have nothing in common."),
+        "Read one past attempt in full: its summary, the buttons held, what you advised, how "
+        "it ended, and images of it, oldest first."),
 }
 PARAMETER_DESCRIPTIONS = {
     "scene": "One stretch only, such as w1l3s2 (world 1, level 3, stretch 2).",
@@ -41,6 +38,5 @@ PARAMETER_DESCRIPTIONS = {
     "text": "Words to look for in the summaries, such as 'gap turtle'.",
     "limit": "At most this many attempts.",
     "id": "The id of the attempt, as given by the other tools.",
-    "k": "At most this many moments, one per attempt.",
 }
 EMPTY = "Nothing found in memory."

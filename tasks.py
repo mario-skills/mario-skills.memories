@@ -44,7 +44,7 @@ def run_made_up(c):
     first = memory.search(limit=1)[0]["id"]
     for name in PARAMETERS:
         arguments = {"id": first} if name == "read_episode" else {}
-        print(f"🔎 {name}\n{tools.run(name, arguments, attempt(0).seen[12])}\n")
+        print(f"🔎 {name}\n{tools.run(name, arguments).text}\n")
     memory.close()
     print(f"✅ {root}")
 

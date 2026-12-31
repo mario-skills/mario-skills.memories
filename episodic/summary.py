@@ -40,12 +40,15 @@ class StubSummariser:
         return Summary(f"{episode['level']}: {ending(episode)}", stop_reason="stub")
 
 
-def _png(frame):
+def image_block(frame):
+    """A frame as the Messages API wants it, in a message or in the answer of a tool."""
     from PIL import Image
 
     buffer = io.BytesIO()
     Image.fromarray(np.asarray(frame)).save(buffer, format="PNG")
-    return base64.standard_b64encode(buffer.getvalue()).decode("ascii")
+    data = base64.standard_b64encode(buffer.getvalue()).decode("ascii")
+    return {"type": "image", "source": {
+        "type": "base64", "media_type": "image/png", "data": data}}
 
 
 class ClaudeSummariser:
@@ -60,9 +63,7 @@ class ClaudeSummariser:
         self._create, self._effort, self._max_tokens = create, effort, max_tokens
 
     def request(self, episode, frames):
-        content = [{"type": "image", "source": {
-            "type": "base64", "media_type": "image/png", "data": _png(frame)}}
-            for frame in frames]
+        content = [image_block(frame) for frame in frames]
         content.append({"type": "text", "text": (
             f"{prompts.SUMMARY_LOG}\n{action_log(episode)}\n\n"
             f"{prompts.SUMMARY_ENDING} {ending(episode)}")})

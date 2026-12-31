@@ -1,9 +1,12 @@
-"""The PCA, the frames of a summary, and the three tools."""
+"""The PCA, the frames of a summary, and the two tools."""
 
+import base64
+import io
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from episodic import pca, prompts
 from episodic.episode import action_log, make_episode
@@ -33,18 +36,9 @@ def test_the_basis_keeps_95_percent_of_the_variance():
 def test_frames_all_alike_have_an_empty_basis():
     frames = small(attempt(1, 3))[:1].repeat(4, axis=0)
     basis = pca.fit(frames, 0)
-    assert pca.distances(frames[0], pca.project(frames, basis), basis) == pytest.approx([0] * 4)
-
-
-def test_the_distance_counts_what_the_basis_cannot_represent():
-    own, other = small(attempt(1, 30)), small(attempt(2, 30))
-    basis = pca.fit(own, 0)
-    weights = pca.project(own, basis)
-    # Exactly the distance to what the basis kept of each stored frame, although `other`
-    # belongs to another scene, which this basis has never seen.
-    kept = pca.reconstruct(weights, basis).astype(float)
-    true = np.sqrt(((kept - other[5].ravel()) ** 2).mean(axis=1))
-    assert pca.distances(other[5], weights, basis) == pytest.approx(true, rel=0.01)
+    assert len(basis["components"]) == 0
+    assert pca.reconstruct(pca.project(frames, basis), basis) == pytest.approx(
+        frames.reshape(4, -1))
 
 
 @pytest.mark.parametrize("n_frames", [1, 2, 3, 4, 40, 200, 3000])
@@ -75,36 +69,33 @@ def test_the_log_in_words(tmp_path):
 
 def test_search_reaches_every_earlier_level(tmp_path):
     _, tools = remembering(tmp_path)
-    both = tools.run("search_episodes", {}, None)
+    both = tools.run("search_episodes", {}).text
     assert both.index("w1l2s3") < both.index("w1l1s0")  # the latest first
-    assert "w1l1s0" in tools.run("search_episodes", {"text": "Pits, falling?"}, None)
-    assert "w1l2s3" not in tools.run("search_episodes", {"death_kind": "pit"}, None)
-    assert tools.run("search_episodes", {"level": "w8l1"}, None) == prompts.EMPTY
-    assert tools.run("search_episodes", {"text": '"; DROP TABLE'}, None) == prompts.EMPTY
+    assert "w1l1s0" in tools.run("search_episodes", {"text": "Pits, falling?"}).text
+    assert "w1l2s3" not in tools.run("search_episodes", {"death_kind": "pit"}).text
+    assert tools.run("search_episodes", {"level": "w8l1"}).text == prompts.EMPTY
+    assert tools.run("search_episodes", {"text": '"; DROP TABLE'}).text == prompts.EMPTY
 
 
 def test_read_one_episode(tmp_path):
     memory, tools = remembering(tmp_path)
     key = memory.search(level="w1l1")[0]["id"]
-    text = tools.run("read_episode", {"id": key}, None)
+    answer = tools.run("read_episode", {"id": key})
+    text = answer.text
+    assert [part["type"] for part in answer.content] == ["text"] + ["image"] * len(answer.images)
+    assert len(answer.images) == len(pick_frames(41))  # 40 decisions, and the last frame
+    sent = Image.open(io.BytesIO(base64.b64decode(answer.images[-1]["source"]["data"])))
+    assert (np.asarray(sent) == attempt(1, 40).seen[-1]).all()  # in colour, the end last
     assert 'coach says "Jump!"' in text and "fell into a pit" in text
-    assert tools.run("read_episode", {"id": "nothing"}, None) == prompts.EMPTY
-
-
-def test_a_similar_moment_is_found_in_the_right_place(tmp_path):
-    memory, tools = remembering(tmp_path)
-    (distance, key, step), far = memory.nearest(attempt(1).seen[9], 2)
-    assert "w1l1s0" in key and abs(step - 9) <= 1 and distance < far[0]
-    text = tools.run("similar_moments", {"k": 1}, attempt(1).seen[9])
-    assert text.count("stretch") == 1 and "w1l1s0" in text and 'coach says "Jump!"' in text
+    assert tools.run("read_episode", {"id": "nothing"}).text == prompts.EMPTY
 
 
 def test_a_wrong_call_is_answered_and_not_raised(tmp_path):
     _, tools = remembering(tmp_path)
-    assert "Unknown tool" in tools.run("forget", {}, None)
-    assert "Missing: ['id']" in tools.run("read_episode", {}, None)
-    assert "Unknown: ['x_pos']" in tools.run("search_episodes", {"x_pos": 3}, None)
-    assert "Wrong arguments" in tools.run("search_episodes", {"limit": "many"}, None)
+    assert "Unknown tool" in tools.run("forget", {}).text
+    assert "Missing: ['id']" in tools.run("read_episode", {}).text
+    assert "Unknown: ['x_pos']" in tools.run("search_episodes", {"x_pos": 3}).text
+    assert "Wrong arguments" in tools.run("search_episodes", {"limit": "many"}).text
 
 
 def test_definitions_describe_every_parameter():
