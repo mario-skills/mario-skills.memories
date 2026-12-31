@@ -11,8 +11,7 @@ from pathlib import Path
 from episodic.shards import latest, read_ljson
 
 COLUMNS = ["id", "subject", "scene", "level", "clip", "run_id", "task_idx", "repetition",
-           "time", "outcome", "death_kind", "n_decisions", "n_hints", "summary", "shard",
-           "basis_version"]
+           "time", "outcome", "death_kind", "n_decisions", "n_hints", "summary", "shard"]
 
 
 def connect(path):
@@ -27,13 +26,13 @@ def connect(path):
     return connection
 
 
-def index_episodes(connection, episodes, shard, basis_versions):
-    """Add episodes, or replace them. `shard` is their file, `basis_versions` by episode id."""
+def index_episodes(connection, episodes, shard):
+    """Add episodes, or replace them. `shard` is their file."""
     with connection:
         for episode in episodes:
             row = {**{name: episode.get(name) for name in COLUMNS},
                    "n_decisions": len(episode["decisions"]), "n_hints": len(episode["hints"]),
-                   "shard": str(shard), "basis_version": basis_versions.get(episode["id"])}
+                   "shard": str(shard)}
             connection.execute(
                 f"INSERT OR REPLACE INTO episodes VALUES ({', '.join('?' * len(COLUMNS))})",
                 [row[name] for name in COLUMNS])
@@ -42,19 +41,12 @@ def index_episodes(connection, episodes, shard, basis_versions):
                                [episode["id"], episode["summary"] or ""])
 
 
-def set_basis_versions(connection, basis_versions):
-    with connection:
-        connection.executemany("UPDATE episodes SET basis_version = ? WHERE id = ?",
-                               [(version, key) for key, version in basis_versions.items()])
-
-
-def reindex_all(path, root, basis_versions):
+def reindex_all(path, root):
     """Delete the index and build it again from every shard of the memory at `root`."""
     Path(path).unlink(missing_ok=True)
     connection = connect(path)
     for shard in sorted(Path(root).glob("episodes/*/*.ljson")):
-        index_episodes(connection, latest(read_ljson(shard)), shard.relative_to(root),
-                       basis_versions)
+        index_episodes(connection, latest(read_ljson(shard)), shard.relative_to(root))
     return connection
 
 

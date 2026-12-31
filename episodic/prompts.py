@@ -1,7 +1,7 @@
 """Every word sent to a model by the memory, in one place.
 
-DRAFT: the descriptions of the tools changed on 2026-12-31 and wait for the author. The rest
-was approved on 2026-12-30. No paid call before the approval.
+Approved by the author on 2026-12-30 and 2026-12-31. A change of wording needs a new
+approval before any paid call.
 """
 
 SUMMARY_SYSTEM = (

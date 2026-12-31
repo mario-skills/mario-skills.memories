@@ -13,8 +13,7 @@ the agent, which System 2 can search and read while it coaches.
    the names of MariHA's hooks (`on_task_start`, `on_task_end`). A task is a run.
 2. When a clip ends, the episode is written down and waits.
 3. When the run ends, the memory is updated: each episode gets a summary in words (one paid
-   call each), enters its shard, and the PCA of each scene that was played is fitted again on
-   all its frames. All the episodes of these scenes are projected again.
+   call each) and enters its shard. The images its summary was written from are kept.
 4. During the next runs, System 2 has two tools: `search_episodes` finds past attempts by the
    words of their summaries, and `read_episode` gives one in full, with the images its summary
    was written from. They reach every level played before, and never the current run.
@@ -28,11 +27,10 @@ for twice.
 | `episodic/memory.py` | The store and the hooks. Its docstring gives the layout on disk. |
 | `episodic/episode.py` | One episode, and its log in words. |
 | `episodic/shards.py` | Append-only files, after the pattern of `wtmsg`. |
-| `episodic/pca.py` | Small grey frames, and the PCA of a scene. |
 | `episodic/index.py` | SQLite index and text search. |
 | `episodic/summary.py` | The summary of an episode, and which frames it is made from. |
 | `episodic/tools.py` | The two tools of System 2. |
-| `episodic/prompts.py` | Every word sent to a model. **The descriptions of the tools wait for the author (2026-12-31).** |
+| `episodic/prompts.py` | Every word sent to a model. Approved by the author on 2026-12-31. |
 
 The library calls no API by itself: the caller gives it a function that sends a request.
 

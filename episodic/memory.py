@@ -5,10 +5,7 @@ hooks. A run of the participant is a task, and the memory is updated when a task
 until then an episode waits in `pending/`, out of reach of the tools.
 
     episodes/<subject>/<run_id>.ljson            the shards, source of truth
-    attachments/scene-<id>/<episode>_frames.npz  small grey frames, one per decision
-    attachments/scene-<id>/<episode>_shown.npz   colour frames of its summary, shown when it is read
-    attachments/scene-<id>/<episode>_pca.npz     their weights, and the version of the basis
-    pca/scene-<id>.npz                           the basis of the scene
+    attachments/scene-<id>/<episode>_shown.npz   colour frames of its summary, shown on reading
     summaries.ljson                              each summary, with its tokens
     pending/                                     the episodes of the run being played
     index.sqlite                                 made from the shards
@@ -23,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from episodic import index, pca
+from episodic import index
 from episodic.episode import make_episode
 from episodic.shards import append_shard, latest, read_ljson
 from episodic.summary import pick_frames
@@ -41,11 +38,8 @@ class EpisodicMemory:
     def shard(self, episode):
         return self.root / "episodes" / episode["subject"] / f"{episode['run_id']}.ljson"
 
-    def _attachment(self, scene, episode_id, kind):
-        return self.root / "attachments" / f"scene-{scene}" / f"{episode_id}_{kind}.npz"
-
-    def _basis_path(self, scene):
-        return self.root / "pca" / f"scene-{scene}.npz"
+    def _shown_path(self, scene, episode_id):
+        return self.root / "attachments" / f"scene-{scene}" / f"{episode_id}_shown.npz"
 
     @property
     def _pending(self):
@@ -68,10 +62,6 @@ class EpisodicMemory:
         episode = make_episode(clip, played, self._action_names, 0,
                                datetime.now(timezone.utc).isoformat(timespec="seconds"))
         episode["repetition"] = len(ids - {episode["id"]})
-        path = self._attachment(clip.scene_id, episode["id"], "frames")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(path, frames=np.stack(
-            [pca.small_frame(frame) for frame in played.seen[:len(played.rows)]]))
         picked = pick_frames(len(played.seen))
         self._pending.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(self._pending.with_name(f"{episode['id']}.npz"),
@@ -79,7 +69,7 @@ class EpisodicMemory:
         append_shard(self._pending, episode)
 
     def on_task_end(self, task_idx):
-        """The update: summaries, shard, PCA of the scenes played, index."""
+        """The update: summaries, shard, index."""
         waiting = latest(read_ljson(self._pending))
         ended = [episode for episode in waiting if episode["task_idx"] == task_idx]
         if not ended:
@@ -90,13 +80,9 @@ class EpisodicMemory:
             stored = {(e["id"], e["time"]) for e in read_ljson(shard)}
             if (episode["id"], episode["time"]) not in stored:
                 append_shard(shard, episode)
-        versions = {}
-        for scene in dict.fromkeys(episode["scene"] for episode in ended):
-            versions.update(self._refit(scene, task_idx))
         for episode in ended:
             index.index_episodes(self.index, [episode],
-                                 self.shard(episode).relative_to(self.root), versions)
-        index.set_basis_versions(self.index, versions)
+                                 self.shard(episode).relative_to(self.root))
         self._close_pending(waiting, ended)
 
     def _summary_of(self, episode):
@@ -113,31 +99,19 @@ class EpisodicMemory:
             "output_tokens": summary.output_tokens, "stop_reason": summary.stop_reason})
         return summary.text
 
-    def _refit(self, scene, version):
-        """Fit the PCA of a scene on all its frames, and project all its episodes again."""
-        folder = self._attachment(scene, "", "frames").parent
-        frames = {}
-        for path in sorted(folder.glob("*_frames.npz")):
-            with np.load(path) as stored:
-                frames[path.name.removesuffix("_frames.npz")] = stored["frames"]
-        basis = pca.fit(np.concatenate(list(frames.values())), version)
-        pca.save_basis(self._basis_path(scene), basis)
-        for episode_id, own in frames.items():
-            np.savez_compressed(self._attachment(scene, episode_id, "pca"),
-                                weights=pca.project(own, basis), version=version)
-        return dict.fromkeys(frames, version)
-
     def _close_pending(self, waiting, ended):
-        """Drop the ended episodes from the pending ones; the others keep waiting."""
+        """Drop the ended episodes from the pending ones, once their images are put away."""
+        for episode in ended:
+            frames = self._pending.with_name(f"{episode['id']}.npz")
+            if frames.exists():
+                path = self._shown_path(episode["scene"], episode["id"])
+                path.parent.mkdir(parents=True, exist_ok=True)
+                frames.replace(path)
         ids = {episode["id"] for episode in ended}
         left = [episode for episode in waiting if episode["id"] not in ids]
         self._pending.unlink()
         for episode in left:
             append_shard(self._pending, episode)
-        for episode in ended:
-            frames = self._pending.with_name(f"{episode['id']}.npz")
-            if frames.exists():
-                frames.replace(self._attachment(episode["scene"], episode["id"], "shown"))
 
     # ---- what the tools read: earlier tasks only
 
@@ -154,7 +128,7 @@ class EpisodicMemory:
 
     def shown(self, episode):
         """The colour frames kept of an episode returned by `read`: those of its summary."""
-        path = self._attachment(episode["scene"], episode["id"], "shown")
+        path = self._shown_path(episode["scene"], episode["id"])
         if not path.is_file():
             return []
         with np.load(path) as stored:
@@ -165,11 +139,7 @@ class EpisodicMemory:
     def reindex(self):
         """Delete the index and build it again from the shards."""
         self.index.close()
-        versions = {}
-        for path in self.root.glob("attachments/*/*_pca.npz"):
-            with np.load(path) as stored:
-                versions[path.name.removesuffix("_pca.npz")] = int(stored["version"])
-        self.index = index.reindex_all(self.root / "index.sqlite", self.root, versions)
+        self.index = index.reindex_all(self.root / "index.sqlite", self.root)
 
     def save_checkpoint(self, directory):
         """Copy the memory to a folder, which must not hold one already."""

@@ -2,10 +2,8 @@
 
 import json
 
-import numpy as np
 import pytest
 
-from episodic import pca
 from episodic.shards import append_shard, read_ljson
 from episodic.summary import StubSummariser
 from tests.made_up import attempt, clip, memory_at, play
@@ -104,21 +102,6 @@ def test_the_index_is_rebuilt_the_same_from_the_shards(tmp_path):
     assert rows(memory) == before and len(before) == 3
     memory.on_task_start(2, "")
     assert len(memory.search(text="pit")) == 1  # the text search too
-
-
-def test_old_episodes_are_projected_again_when_their_scene_comes_back(tmp_path):
-    memory = two_runs(tmp_path)
-    assert {row["basis_version"] for row in memory.search()} == {0}
-    play(memory, clip("c", run=1), attempt(1, start=60))
-    play(memory, clip("d", "w1l2s0", run=1), attempt(2))
-    memory.on_task_end(1)
-    memory.on_task_start(2, "")
-    assert {row["basis_version"] for row in memory.search()} == {1}
-    basis = pca.load_basis(tmp_path / "pca" / "scene-w1l1s0.npz")
-    for path in (tmp_path / "attachments" / "scene-w1l1s0").glob("*_pca.npz"):
-        with np.load(path) as stored:
-            assert stored["weights"].shape[1] == len(basis["components"])
-            assert int(stored["version"]) == basis["version"] == 1
 
 
 def test_checkpoint_brings_the_memory_back(tmp_path):

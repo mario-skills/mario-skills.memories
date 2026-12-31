@@ -1,4 +1,4 @@
-"""The PCA, the frames of a summary, and the two tools."""
+"""The frames of a summary, and the two tools."""
 
 import base64
 import io
@@ -8,37 +8,11 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from episodic import pca, prompts
+from episodic import prompts
 from episodic.episode import action_log, make_episode
 from episodic.summary import ClaudeSummariser, pick_frames
 from episodic.tools import Toolbox, definitions
 from tests.made_up import ACTIONS, attempt, clip, memory_at, play
-
-
-def small(played):
-    return np.stack([pca.small_frame(frame) for frame in played.seen])
-
-
-def test_small_frames_are_60_by_56():
-    assert pca.small_frame(np.full((224, 240, 3), 200, np.uint8)).shape == (56, 60)
-    assert (pca.small_frame(np.full((224, 240, 3), 200, np.uint8)) == 200).all()
-
-
-def test_the_basis_keeps_95_percent_of_the_variance():
-    frames = small(attempt(1, 30))
-    basis = pca.fit(frames, version=4)
-    flat = frames.reshape(len(frames), -1).astype(float)
-    lost = ((pca.reconstruct(pca.project(frames, basis), basis) - flat) ** 2).sum()
-    assert lost <= 0.0501 * ((flat - flat.mean(axis=0)) ** 2).sum()
-    assert 0 < len(basis["components"]) < len(frames)
-
-
-def test_frames_all_alike_have_an_empty_basis():
-    frames = small(attempt(1, 3))[:1].repeat(4, axis=0)
-    basis = pca.fit(frames, 0)
-    assert len(basis["components"]) == 0
-    assert pca.reconstruct(pca.project(frames, basis), basis) == pytest.approx(
-        frames.reshape(4, -1))
 
 
 @pytest.mark.parametrize("n_frames", [1, 2, 3, 4, 40, 200, 3000])
