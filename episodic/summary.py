@@ -1,4 +1,4 @@
-"""The summary of an episode: one call to a model, from a few frames, the log and the end."""
+"""The calls to a model about one episode: its summary, and the answer to a question on it."""
 
 import base64
 import io
@@ -25,10 +25,40 @@ def pick_frames(n_frames, every=DECISIONS_PER_SECOND, most=MAX_FRAMES, last=LAST
 
 @dataclass
 class Summary:
+    """A text of a model, and the whole usage of its call: cached tokens are counted apart."""
+
     text: str
     input_tokens: int = 0
     output_tokens: int = 0
     stop_reason: str = ""
+    cache_read_tokens: int = 0
+    cache_written_tokens: int = 0
+
+    @property
+    def usage(self):
+        return {name: getattr(self, name) for name in TOKENS}
+
+
+TOKENS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_written_tokens")
+
+
+def usage_of(response):
+    """The tokens of a response, with the names used in every log of the study."""
+    usage = response.usage
+    return {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens,
+            "cache_read_tokens": usage.cache_read_input_tokens or 0,
+            "cache_written_tokens": usage.cache_creation_input_tokens or 0}
+
+
+def text_of(response):
+    """The words of an answer; none when the model did not finish it."""
+    if response.stop_reason != "end_turn":
+        return ""
+    return " ".join(b.text for b in response.content if b.type == "text").strip()
+
+
+def summary_of(response):
+    return Summary(text_of(response), stop_reason=response.stop_reason, **usage_of(response))
 
 
 class StubSummariser:
@@ -72,9 +102,23 @@ class ClaudeSummariser:
                 "messages": [{"role": "user", "content": content}]}
 
     def __call__(self, episode, frames):
-        response = self._create(**self.request(episode, frames))
-        text = ""
-        if response.stop_reason == "end_turn":
-            text = " ".join(b.text for b in response.content if b.type == "text").strip()
-        return Summary(text, response.usage.input_tokens, response.usage.output_tokens,
-                       response.stop_reason)
+        return summary_of(self._create(**self.request(episode, frames)))
+
+
+class ClaudeAsker:
+    """The assistant behind `ask_episode`: one question on one episode, answered in words.
+
+    It gets what `read_episode` gives, so that System 2 does not have to carry it. `create` as
+    for the summaries.
+    """
+
+    def __init__(self, create, model, effort, max_tokens):
+        self.name = model
+        self._create, self._effort, self._max_tokens = create, effort, max_tokens
+
+    def __call__(self, text, images, question):
+        words = (f"{prompts.ASK_ATTEMPT}\n{text}\n\n{prompts.ASK_QUESTION} {question}")
+        return summary_of(self._create(
+            model=self.name, system=prompts.ASK_SYSTEM, max_tokens=self._max_tokens,
+            output_config={"effort": self._effort},
+            messages=[{"role": "user", "content": [*images, {"type": "text", "text": words}]}]))

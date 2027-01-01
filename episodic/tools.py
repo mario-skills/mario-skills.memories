@@ -1,7 +1,9 @@
-"""The two tools of System 2: search the summaries by keywords, and read one episode.
+"""The tools of System 2: search the summaries by keywords, read one episode, ask about one.
 
-`definitions()` is what the Messages API wants; `Toolbox.run` answers a call with a text, and
-with images when an episode is read.
+`Toolbox.definitions` is what the Messages API wants; `Toolbox.run` answers a call with a text,
+and with images when an episode is read. `ask_episode` hands the episode and a question to an
+assistant, another call to a model, and only its short answer comes back. It is offered only to
+a toolbox that was given an assistant.
 A call that makes no sense is answered with the reason, so that the model can try again.
 """
 
@@ -22,11 +24,12 @@ PARAMETERS = {
                         "death_kind": {**_TEXT, "enum": DEATHS},
                         "text": _TEXT, "limit": _NUMBER},
     "read_episode": {"id": _TEXT},
+    "ask_episode": {"id": _TEXT, "question": _TEXT},
 }
-REQUIRED = {"read_episode": ["id"]}
+REQUIRED = {"read_episode": ["id"], "ask_episode": ["id", "question"]}
 
 
-def definitions():
+def definitions(names=tuple(PARAMETERS)):
     """The tools, as given to the API."""
     return [{
         "name": name, "description": prompts.TOOL_DESCRIPTIONS[name],
@@ -35,7 +38,7 @@ def definitions():
             "required": REQUIRED.get(name, []),
             "properties": {key: {**schema, "description": prompts.PARAMETER_DESCRIPTIONS[key]}
                            for key, schema in parameters.items()}},
-    } for name, parameters in PARAMETERS.items()]
+    } for name, parameters in PARAMETERS.items() if name in names]
 
 
 def _headline(row):
@@ -59,13 +62,20 @@ class Answer:
 
 
 class Toolbox:
-    """Answers the calls of System 2."""
+    """Answers the calls of System 2. `ask(text, images, question)` is the assistant, if any."""
 
-    def __init__(self, memory):
-        self._memory = memory
+    def __init__(self, memory, ask=None):
+        self._memory, self.ask = memory, ask
+
+    @property
+    def names(self):
+        return [name for name in PARAMETERS if name != "ask_episode" or self.ask is not None]
+
+    def definitions(self):
+        return definitions(self.names)
 
     def run(self, name, arguments):
-        if name not in PARAMETERS:
+        if name not in self.names:
             return Answer(f"Unknown tool: {name}.")
         unknown = set(arguments) - set(PARAMETERS[name])
         missing = set(REQUIRED.get(name, [])) - set(arguments)
@@ -75,7 +85,7 @@ class Toolbox:
         try:
             if name == "search_episodes":
                 return self._search(**arguments)
-            return self._read(**arguments)
+            return (self._read if name == "read_episode" else self._ask)(**arguments)
         except (TypeError, ValueError) as error:
             return Answer(f"Wrong arguments: {error}")
 
@@ -91,3 +101,14 @@ class Toolbox:
         text = "\n".join([_headline(episode), episode["summary"] or "", action_log(episode),
                           ending(episode)])
         return Answer(text, [image_block(frame) for frame in self._memory.shown(episode)])
+
+    def _ask(self, id, question):
+        episode = self._memory.read(id)
+        if episode is None:
+            return Answer(prompts.EMPTY)  # nothing to read: nobody is asked, nothing is paid
+        if not str(question).strip():
+            return Answer("Wrong arguments: the question is empty.")
+        whole = self._read(id)
+        answer = self.ask(whole.text, whole.images, question)
+        self._memory.keep_question(episode, question, answer, self.ask.name)
+        return Answer(answer.text or prompts.ASK_NO_ANSWER)

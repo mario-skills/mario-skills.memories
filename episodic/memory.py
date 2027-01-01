@@ -7,6 +7,8 @@ until then an episode waits in `pending/`, out of reach of the tools.
     episodes/<subject>/<run_id>.ljson            the shards, source of truth
     attachments/scene-<id>/<episode>_shown.npz   colour frames of its summary, shown on reading
     summaries.ljson                              each summary, with its tokens
+    subagents.ljson                              each question to the assistant: its answer, its
+                                                 tokens, and the clip being played (`asked_in`)
     pending/                                     the episodes of the run being played
     index.sqlite                                 made from the shards
 
@@ -21,7 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from episodic import index
-from episodic.episode import make_episode
+from episodic.episode import episode_id, make_episode
 from episodic.shards import append_shard, latest, read_ljson
 from episodic.summary import pick_frames
 
@@ -95,8 +97,7 @@ class EpisodicMemory:
             summary = self.summarise(episode, stored["frames"])
         append_shard(path, {
             "id": episode["id"], "time": episode["time"], "summary": summary.text,
-            "model": self.summarise.name, "input_tokens": summary.input_tokens,
-            "output_tokens": summary.output_tokens, "stop_reason": summary.stop_reason})
+            "model": self.summarise.name, **summary.usage, "stop_reason": summary.stop_reason})
         return summary.text
 
     def _close_pending(self, waiting, ended):
@@ -133,6 +134,14 @@ class EpisodicMemory:
             return []
         with np.load(path) as stored:
             return list(stored["frames"])
+
+    def keep_question(self, episode, question, answer, model):
+        """Write down one call to the assistant, as soon as it is paid."""
+        append_shard(self.root / "subagents.ljson", {
+            "asked_in": episode_id(self.clip) if self.clip else None,
+            "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "id": episode["id"], "question": question, "answer": answer.text, "model": model,
+            **answer.usage, "stop_reason": answer.stop_reason})
 
     # ---- the whole store
 

@@ -26,6 +26,7 @@ def run_made_up(c):
     A small memory of made-up episodes, through its whole life: two runs, an update after
     each, and one call to each tool. No model is called. Skipped when it exists.
     """
+    from episodic.summary import Summary
     from episodic.tools import PARAMETERS, Toolbox
     from tests.made_up import attempt, clip, memory_at, play
 
@@ -40,10 +41,16 @@ def run_made_up(c):
         play(memory, clip("b", scene, run), attempt(run, 30))
         memory.on_task_end(run)
     memory.on_task_start(2, "ses-001_run-03")
-    tools = Toolbox(memory)
+
+    def assistant(text, images, question):
+        return Summary(f"Made-up answer, from {len(images)} images.", stop_reason="stub")
+
+    assistant.name = "stub"
+    tools = Toolbox(memory, assistant)
     first = memory.search(limit=1)[0]["id"]
     for name in PARAMETERS:
-        arguments = {"id": first} if name == "read_episode" else {}
+        arguments = {"search_episodes": {}, "read_episode": {"id": first},
+                     "ask_episode": {"id": first, "question": "How did it end?"}}[name]
         print(f"🔎 {name}\n{tools.run(name, arguments).text}\n")
     memory.close()
     print(f"✅ {root}")

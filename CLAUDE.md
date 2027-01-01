@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Only the episodic layer exists. Semantic memories, lessons and skills come later.
 
-**The handbook decides.** Design choices are decided in `mario-skills.handbook` (0029 for the episodic memory, proposed; 0028 for the end of an attempt, proposed; 0027 for what a lesson will need from an episode; 0026 for what is never shown to a model), not here.
+**The handbook decides.** Design choices are decided in `mario-skills.handbook` (0029 and 0030 for the episodic memory; 0033, proposed, for the tool that asks an assistant; 0028 for the end of an attempt; 0027 for what a lesson will need from an episode; 0026 for what is never shown to a model), not here.
 
 **We change MariHA as little as possible.** We use its formats and names, and add something of our own only when the study cannot do without it.
 
@@ -38,6 +38,8 @@ The table of modules is in README.md, the layout on disk in the docstring of `ep
 - **The shards are the source of truth.** They are only added to. A field that the index needs must be in the shard or in an attachment, so that `reindex` gives the same rows.
 - **A tool never reaches the current run**, nor a later one: every query goes through `EpisodicMemory.search`, which stops before `task_idx`. Do not query the index another way.
 - **`on_task_end` can be stopped and called again.** A summary is written to `summaries.ljson` as soon as it is paid for. Keep the pending files until the very end of the update.
+- **Every paid call is written down with its whole usage**, cached tokens apart: summaries in
+  `summaries.ljson`, questions to the assistant in `subagents.ljson`.
 - **Every word sent to a model is in `episodic/prompts.py`.** The wording is part of the experiment: the author approves it before any paid run.
 - **The library holds no credentials** and calls no API by itself.
 - **No real memory is committed here:** its frames come from restricted data.

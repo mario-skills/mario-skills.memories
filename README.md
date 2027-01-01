@@ -14,9 +14,12 @@ the agent, which System 2 can search and read while it coaches.
 2. When a clip ends, the episode is written down and waits.
 3. When the run ends, the memory is updated: each episode gets a summary in words (one paid
    call each) and enters its shard. The images its summary was written from are kept.
-4. During the next runs, System 2 has two tools: `search_episodes` finds past attempts by the
+4. During the next runs, System 2 has tools: `search_episodes` finds past attempts by the
    words of their summaries, and `read_episode` gives one in full, with the images its summary
-   was written from. They reach every level played before, and never the current run.
+   was written from. A third one, `ask_episode`, is offered when the caller gives an assistant:
+   another call to a model reads the episode and answers one question in a few words, so that
+   System 2 does not have to carry the whole episode. They reach every level played before, and
+   never the current run.
 
 The shards (JSON lines, only added to) are the source of truth. The SQLite index is made from
 them and can be rebuilt. An update that was stopped can be started again: no summary is paid
@@ -28,9 +31,9 @@ for twice.
 | `episodic/episode.py` | One episode, and its log in words. |
 | `episodic/shards.py` | Append-only files, after the pattern of `wtmsg`. |
 | `episodic/index.py` | SQLite index and text search. |
-| `episodic/summary.py` | The summary of an episode, and which frames it is made from. |
-| `episodic/tools.py` | The two tools of System 2. |
-| `episodic/prompts.py` | Every word sent to a model. Approved by the author on 2026-12-31. |
+| `episodic/summary.py` | The calls to a model: the summary of an episode, with the frames it is made from, and the answer to a question on it. |
+| `episodic/tools.py` | The tools of System 2. |
+| `episodic/prompts.py` | Every word sent to a model. Approved by the author on 2026-12-31, except the texts of `ask_episode`, which wait for approval. |
 
 The library calls no API by itself: the caller gives it a function that sends a request.
 
