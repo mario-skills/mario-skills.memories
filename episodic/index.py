@@ -76,3 +76,26 @@ def search(connection, before_task, text=None, limit=10, **equal):
         f"SELECT e.* FROM {source} WHERE {' AND '.join(where)} ORDER BY {order} LIMIT ?",
         [*values, int(limit)])
     return [dict(row) for row in rows]
+
+
+def tally(connection, before_task, by, **equal):
+    """Attempts of tasks before `before_task`, counted for each value of `by`, in order.
+
+    `by` is `level` or `scene`. Each row: `name`, `attempts`, `scenes` (how many different
+    ones), and `endings`, a list of (outcome, kind of death, attempts), most frequent first.
+    """
+    unknown = {by, *equal} - set(COLUMNS)
+    if unknown:
+        raise ValueError(f"unknown column(s): {sorted(unknown)}")
+    where = " AND ".join(["task_idx < ?", *(f"{name} = ?" for name in equal)])
+    values = [before_task, *equal.values()]
+    totals = connection.execute(
+        f"SELECT {by} AS name, COUNT(*) AS attempts, COUNT(DISTINCT scene) AS scenes "
+        f"FROM episodes WHERE {where} GROUP BY {by} ORDER BY {by}", values).fetchall()
+    endings = connection.execute(
+        f"SELECT {by} AS name, outcome, death_kind, COUNT(*) AS attempts FROM episodes "
+        f"WHERE {where} GROUP BY {by}, outcome, death_kind "
+        f"ORDER BY attempts DESC, outcome, death_kind", values).fetchall()
+    return [{**dict(row), "endings": [(e["outcome"], e["death_kind"], e["attempts"])
+                                      for e in endings if e["name"] == row["name"]]}
+            for row in totals]

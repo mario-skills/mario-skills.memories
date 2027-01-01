@@ -41,9 +41,30 @@ def definitions(names=tuple(PARAMETERS)):
     } for name, parameters in PARAMETERS.items() if name in names]
 
 
+def _ending(outcome, death_kind):
+    return f"{outcome} ({death_kind})" if death_kind else outcome
+
+
 def _headline(row):
-    kind = f" ({row['death_kind']})" if row["death_kind"] else ""
-    return f"[{row['id']}] stretch {row['scene']}, {row['outcome']}{kind}"
+    return (f"[{row['id']}] stretch {row['scene']}, "
+            f"{_ending(row['outcome'], row['death_kind'])}")
+
+
+def _endings(row):
+    return ", ".join(f"{number} {_ending(outcome, kind)}" for outcome, kind, number
+                     in row["endings"])
+
+
+def _some(number, one, more):
+    return f"{number} {one if number == 1 else more}"
+
+
+def level_stats(memory):
+    """One line for each level in the memory: how much was played, and how it ended."""
+    return "\n".join(prompts.LEVEL_STATS.format(
+        name=row["name"], attempts=_some(row["attempts"], "attempt", "attempts"),
+        scenes=_some(row["scenes"], "stretch", "stretches"), endings=_endings(row))
+        for row in memory.tally("level"))
 
 
 def _count(value, default):
@@ -62,10 +83,13 @@ class Answer:
 
 
 class Toolbox:
-    """Answers the calls of System 2. `ask(text, images, question)` is the assistant, if any."""
+    """Answers the calls of System 2. `ask(text, images, question)` is the assistant, if any.
 
-    def __init__(self, memory, ask=None):
-        self._memory, self.ask = memory, ask
+    With `stats`, each attempt shown comes with how all the attempts at its stretch ended.
+    """
+
+    def __init__(self, memory, ask=None, stats=False):
+        self._memory, self.ask, self._stats = memory, ask, stats
 
     @property
     def names(self):
@@ -91,15 +115,22 @@ class Toolbox:
 
     def _search(self, limit=None, **conditions):
         rows = self._memory.search(limit=_count(limit, 5), **conditions)
-        return Answer("\n\n".join(f"{_headline(row)}\n{row['summary']}" for row in rows)
-                      or prompts.EMPTY)
+        found = ["\n".join([_headline(row), *self._scene_stats(row), row["summary"] or ""])
+                 for row in rows]
+        return Answer("\n\n".join(found) or prompts.EMPTY)
 
-    def _read(self, id):
+    def _scene_stats(self, row):
+        if not self._stats:
+            return []
+        return [prompts.SCENE_STATS.format(endings=_endings(scene))
+                for scene in self._memory.tally("scene", scene=row["scene"])]
+
+    def _read(self, id, stats=True):
         episode = self._memory.read(id)
         if episode is None:
             return Answer(prompts.EMPTY)
-        text = "\n".join([_headline(episode), episode["summary"] or "", action_log(episode),
-                          ending(episode)])
+        text = "\n".join([_headline(episode), *(self._scene_stats(episode) if stats else []),
+                          episode["summary"] or "", action_log(episode), ending(episode)])
         return Answer(text, [image_block(frame) for frame in self._memory.shown(episode)])
 
     def _ask(self, id, question):
@@ -108,7 +139,7 @@ class Toolbox:
             return Answer(prompts.EMPTY)  # nothing to read: nobody is asked, nothing is paid
         if not str(question).strip():
             return Answer("Wrong arguments: the question is empty.")
-        whole = self._read(id)
+        whole = self._read(id, stats=False)  # the assistant judges this attempt alone
         answer = self.ask(whole.text, whole.images, question)
         self._memory.keep_question(episode, question, answer, self.ask.name)
         return Answer(answer.text or prompts.ASK_NO_ANSWER)

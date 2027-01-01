@@ -119,6 +119,10 @@ class EpisodicMemory:
     def search(self, **conditions):
         return index.search(self.index, self.task_idx, **conditions)
 
+    def tally(self, by, **conditions):
+        """How the attempts ended, for each `level` or `scene`."""
+        return index.tally(self.index, self.task_idx, by, **conditions)
+
     def read(self, episode_id):
         """The whole episode, or None when it is unknown or of the current run."""
         rows = self.search(id=episode_id, limit=1)

@@ -12,7 +12,7 @@ from episodic import prompts
 from episodic.episode import action_log, make_episode
 from episodic.shards import read_ljson
 from episodic.summary import ClaudeAsker, ClaudeSummariser, pick_frames
-from episodic.tools import Toolbox, definitions
+from episodic.tools import Toolbox, definitions, level_stats
 from tests.made_up import ACTIONS, attempt, clip, memory_at, play
 
 
@@ -156,3 +156,37 @@ def test_the_third_tool_is_offered_only_with_an_assistant(tmp_path):
     assert "Unknown tool" in tools.run("ask_episode", {"id": "x", "question": "Why?"}).text
     tools.ask, _ = asker()
     assert [tool["name"] for tool in tools.definitions()][-1] == "ask_episode"
+
+
+def test_statistics_by_level_and_by_stretch(tmp_path):
+    memory, plain = remembering(tmp_path)
+    assert level_stats(memory).splitlines() == [
+        "Level w1l1: 1 attempt at 1 stretch: 1 died (pit).",
+        "Level w1l2: 1 attempt at 1 stretch: 1 completed."]
+    tools, line = Toolbox(memory, stats=True), "All attempts at this stretch: 1 died (pit)."
+    found = tools.run("search_episodes", {"level": "w1l1"}).text
+    assert found.count(line) == 1
+    read = {"id": found[1:found.index("]")]}
+    assert line in tools.run("read_episode", read).text
+    for name, arguments in ("search_episodes", {}), ("read_episode", read):
+        assert "All attempts" not in plain.run(name, arguments).text
+
+
+def test_statistics_leave_the_current_run_out(tmp_path):
+    memory, _ = remembering(tmp_path)
+    memory.on_task_start(1, "ses-001_run-02")
+    assert "w1l2" not in level_stats(memory)
+
+
+def test_the_assistant_does_not_get_the_statistics(tmp_path):
+    memory, _ = remembering(tmp_path)
+    seen = []
+
+    def ask(text, images, question):
+        seen.append(text)
+        return SimpleNamespace(text="Yes.", usage={}, stop_reason="end_turn")
+    ask.name = "made-up"
+    tools = Toolbox(memory, ask, stats=True)
+    found = tools.run("search_episodes", {"limit": 1}).text
+    tools.run("ask_episode", {"id": found[1:found.index("]")], "question": "Why?"})
+    assert len(seen) == 1 and "All attempts" not in seen[0]

@@ -32,8 +32,8 @@ for twice.
 | `episodic/shards.py` | Append-only files, after the pattern of `wtmsg`. |
 | `episodic/index.py` | SQLite index and text search. |
 | `episodic/summary.py` | The calls to a model: the summary of an episode, with the frames it is made from, and the answer to a question on it. |
-| `episodic/tools.py` | The tools of System 2. |
-| `episodic/prompts.py` | Every word sent to a model. Approved by the author on 2026-12-31 and, for the texts of `ask_episode`, on 2027-01-01. |
+| `episodic/tools.py` | The tools of System 2, and how earlier attempts ended, by level and by stretch (`level_stats`, `Toolbox(stats=True)`). |
+| `episodic/prompts.py` | Every word sent to a model. Approved by the author on 2026-12-31 and, for the texts of `ask_episode`, on 2027-01-01. The texts of the statistics wait for approval. |
 
 The library calls no API by itself: the caller gives it a function that sends a request.
 

@@ -1,7 +1,8 @@
 """Every word sent to a model by the memory, in one place.
 
 Approved by the author on 2026-12-30 and 2026-12-31, and on 2027-01-01 for the texts of
-`ask_episode`. A change of wording needs a new approval before any paid call.
+`ask_episode`. `LEVEL_STATS` and `SCENE_STATS` are drafts of 2027-01-01. A change of wording
+needs a new approval before any paid call.
 """
 
 SUMMARY_SYSTEM = (
@@ -56,3 +57,7 @@ PARAMETER_DESCRIPTIONS = {
     "question": "The question, in one sentence.",
 }
 EMPTY = "Nothing found in memory."
+
+# What was played, and how it ended, in the words of the tools.
+LEVEL_STATS = "Level {name}: {attempts} at {scenes}: {endings}."
+SCENE_STATS = "All attempts at this stretch: {endings}."
