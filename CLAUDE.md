@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Only the episodic layer exists. Semantic memories, lessons and skills come later.
 
-**The handbook decides.** Design choices are decided in `mario-skills.handbook` (0029 and 0030 for the episodic memory; 0033, proposed, for the tool that asks an assistant; 0028 for the end of an attempt; 0027 for what a lesson will need from an episode; 0026 for what is never shown to a model), not here.
+**The handbook decides.** Design choices are decided in `mario-skills.handbook` (0029 and 0030 for the episodic memory; 0033 for the tool that asks an assistant; 0028 for the end of an attempt; 0027 for what a lesson will need from an episode; 0026 for what is never shown to a model), not here.
 
 **We change MariHA as little as possible.** We use its formats and names, and add something of our own only when the study cannot do without it.
 

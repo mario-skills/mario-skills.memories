@@ -1,1 +1,1 @@
-"""The episodic memory of the mario-skills agent (handbook decision 0029, proposed)."""
+"""The episodic memory of the mario-skills agent (handbook decision 0029)."""
